@@ -1,0 +1,50 @@
+%% ER Diagram (Mermaid - ER diagram syntax)
+erDiagram
+    PARKING_LOT ||--o{ FLOOR : contains
+    FLOOR ||--o{ PARKING_SPOT : has
+    PARKING_SPOT }o--|| PARKING_TRANSACTION : assigned_to
+    VEHICLE ||--o{ PARKING_TRANSACTION : "makes"
+    RATE_PLAN ||--|| VEHICLE : "rate for"
+    
+    PARKING_LOT {
+      int id PK
+      string name
+      string address
+    }
+    FLOOR {
+      int id PK
+      int parking_lot_id FK
+      int level
+    }
+    PARKING_SPOT {
+      bigint id PK
+      int floor_id FK
+      string spot_code
+      vehicle_size size
+      spot_status status
+      double x_coord
+      double y_coord
+    }
+    VEHICLE {
+      bigint id PK
+      string license_plate
+      vehicle_size type
+    }
+    PARKING_TRANSACTION {
+      bigint id PK
+      string ticket_code
+      bigint vehicle_id FK
+      bigint spot_id FK
+      timestamp entry_time
+      timestamp exit_time
+      tx_status status
+      numeric fee_rupees
+    }
+    RATE_PLAN {
+      int id PK
+      vehicle_size vehicle_type
+      int base_minutes
+      numeric base_fee_rupees
+      numeric per_hour_rupees
+      numeric max_daily_rupees
+    }

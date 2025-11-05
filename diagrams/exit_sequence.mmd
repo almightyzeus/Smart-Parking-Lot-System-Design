@@ -1,0 +1,23 @@
+%% Exit sequence diagram (Mermaid)
+sequenceDiagram
+  participant Gate as Gate Hardware
+  participant API as API Gateway
+  participant Auth as Auth Service
+  participant App as Parking App Server
+  participant DB as PostgreSQL
+  participant Redis as Redis (available sets)
+  participant WS as WebSocket/SSE
+
+  Gate->>API: POST /api/exit {ticket or plate, gate_id}
+  API->>Auth: Validate token
+  Auth-->>API: 200 OK
+  API->>App: Forward exit request
+  App->>DB: SELECT parking_transaction WHERE ticket AND status='ACTIVE'
+  DB-->>App: tx (entry_time, spot_id)
+  App->>App: compute fee = calcFee(entry_time, now, rate_plan)
+  App->>DB: BEGIN; UPDATE parking_transaction SET exit_time=now, fee=fee, status='EXITED' WHERE id=tx.id; UPDATE parking_spot SET status='AVAILABLE' WHERE id=spot_id
+  DB-->>App: commit
+  App->>Redis: ZADD available:<spot_size>:<floor> spotId distance_from_gate
+  App->>WS: publish spot_freed (spotId)
+  App-->>API: 200 {ticket, fee, exit_time}
+  API-->>Gate: 200 open_gate

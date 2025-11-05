@@ -1,0 +1,33 @@
+%% System architecture (Mermaid C4-style simplified)
+flowchart LR
+  subgraph user_layer [User & Hardware]
+    Mobile[Mobile/Web UI]
+    GateHW[Gate Hardware / Camera & Sensor]
+  end
+
+  subgraph infra [Infrastructure]
+    APIGW[API Gateway]
+    Auth[Auth Service]
+    App[Parking App Servers]
+    Redis[Redis - availability & locks]
+    Postgres[PostgreSQL]
+    Kafka[Kafka/RabbitMQ]
+    WS[WebSocket/SSE]
+    CDN[CDN/Static]
+  end
+
+  Mobile -->|HTTPS| APIGW
+  GateHW -->|HTTP/gRPC| APIGW
+  APIGW --> Auth
+  APIGW --> App
+  App --> Redis
+  App --> Postgres
+  App --> Kafka
+  Kafka --> App
+  App --> WS
+  Mobile --> WS
+
+  style APIGW fill:#f9f,stroke:#333,stroke-width:1px
+  style App fill:#bbf,stroke:#333,stroke-width:1px
+  style Redis fill:#ffd700,stroke:#333,stroke-width:1px
+  style Postgres fill:#bada55,stroke:#333,stroke-width:1px

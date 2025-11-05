@@ -1,0 +1,29 @@
+%% Entry sequence diagram (Mermaid)
+sequenceDiagram
+  participant Gate as Gate Hardware
+  participant API as API Gateway
+  participant Auth as Auth Service
+  participant App as Parking App Server
+  participant Redis as Redis (available sets)
+  participant DB as PostgreSQL
+  participant WS as WebSocket/SSE
+
+  Gate->>API: POST /api/entry {plate, vehicle_type, gate_id, gate_coords}
+  API->>Auth: Validate token
+  Auth-->>API: 200 OK
+  API->>App: Forward entry request
+  App->>Redis: ZPOPMIN available:<size>:<floor> (nearest)
+  alt spot returned
+    Redis-->>App: spotId, distance
+    App->>DB: BEGIN; UPDATE parking_spot SET status='OCCUPIED' WHERE id=spotId AND status='AVAILABLE' RETURNING id
+    DB-->>App: success
+    App->>DB: INSERT parking_transaction (ticket, vehicle, spot, entry_time)
+    DB-->>App: commit
+    App->>WS: publish spot_assigned (ticket, spotId)
+    App-->>API: 200 {ticket, spot}
+    API-->>Gate: 200 open_gate + ticket
+  else no spot
+    Redis-->>App: null
+    App-->>API: 503 {no_spot_available}
+    API-->>Gate: 503 deny_entry
+  end
